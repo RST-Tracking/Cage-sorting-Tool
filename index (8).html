@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi Sorting Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--tx:#14202e;--mu:#64748b;--bd:#dbe3ec;--nv:#0f2a47;--pr:#1565c0;--ok:#16a34a;--er:#dc2626;--wa:#f59e0b}
+@media(prefers-color-scheme:dark){:root{--bg:#0d141c;--card:#17212c;--tx:#e6edf4;--mu:#8fa0b3;--bd:#2a3846}}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:Segoe UI,system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;overflow:hidden}
+.top{background:linear-gradient(90deg,#0f2a47,#14467a);color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;letter-spacing:.3px}.sub{font-size:12px;opacity:.8;margin-top:2px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chip{font-size:12px;background:rgba(255,255,255,.14);padding:5px 10px;border-radius:99px}
+button,.btn{font:600 13px Segoe UI,Arial;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;color:#fff;background:var(--pr);display:inline-block}
+.btn.ok{background:var(--ok)}.btn.g,button.g{background:rgba(127,140,155,.16);color:inherit;border:1px solid var(--bd)}.top .btn.g{color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1)}
+button:disabled{opacity:.4;cursor:not-allowed}.bd{background:#fff;color:var(--nv);border-radius:99px;padding:0 7px;margin-left:4px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:14px;padding:14px}
+.L,.R{display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(15,42,71,.06)}
+.h{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--mu);margin-bottom:8px}
+.scanc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#scan{flex:1 1 100%;font-size:26px;padding:14px 16px;border:2px solid var(--pr);border-radius:10px;background:var(--bg);color:var(--tx);outline:none}
+#scan:focus{box-shadow:0 0 0 4px rgba(21,101,192,.22)}#scan:disabled{opacity:.5;border-color:var(--bd)}
+.dup{font-size:13px;color:var(--mu);flex:1}
+#res{flex:1;min-height:0;border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px;color:#fff;background:linear-gradient(135deg,#475569,#334155);transition:background .15s}
+#res.ok{background:linear-gradient(135deg,#16a34a,#0f7a37)}#res.er{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+#res .lbl{font-size:18px;font-weight:700;letter-spacing:3px;opacity:.9}
+#res .big{font-size:clamp(80px,19vh,220px);font-weight:800;line-height:1;margin:4px 0}
+#res .sm{font-size:17px;line-height:1.5;opacity:.95}#res .ord{font-size:26px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{font-size:12px;color:var(--mu)}.stat b{display:block;font-size:24px;color:var(--tx)}
+.pbar{grid-column:1/-1;height:10px;background:var(--bd);border-radius:9px;overflow:hidden}#pb{height:100%;width:0;background:linear-gradient(90deg,#16a34a,#4ade80);transition:width .2s}
+.R .card:first-child{flex:1;min-height:0;display:flex;flex-direction:column}
+#grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:1fr;gap:6px}
+.bin{border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--mu)}
+.bin b{font-size:20px;color:var(--tx);line-height:1.1}.bin.p{background:#fef3c7;color:#92400e;border-color:#fcd34d}.bin.p b{color:#78350f}
+.bin.f{background:var(--ok);color:#fff;border-color:var(--ok)}.bin.f b{color:#fff}.bin.hl{outline:4px solid var(--pr);transform:scale(1.07);z-index:1}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--bd);padding:3px 5px;text-align:left}th{color:var(--mu);font-weight:600}
+#dr{position:fixed;top:0;right:0;height:100%;width:360px;max-width:92vw;background:var(--card);border-left:1px solid var(--bd);box-shadow:-8px 0 24px rgba(0,0,0,.2);transform:translateX(105%);transition:transform .2s;padding:14px;z-index:9;overflow:auto}
+#dr.open{transform:none}.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}
+#cl .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px}
+@media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}#res{min-height:260px}#grid{min-height:300px}}
+</style></head><body>
+<header class="top"><div><h1>Multi Sorting Tool</h1><div id="msg" class="sub">Step 1: upload Excel (Order No + 13-digit SKU, optional Qty)</div></div>
+<div class="acts"><span id="cloud" class="chip">☁ not connected yet</span>
+<label class="btn">⬆ Upload Excel<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></label>
+<button class="g btn" id="sv">☰ Saved cages <span id="svn" class="bd">0</span></button>
+<button class="btn ok" id="comp" disabled>✔ Sorting Complete</button>
+<button id="rep" disabled>⬇ Report</button>
+<button class="g btn" id="rst">New Cage</button></div></header>
+<main>
+<section class="L">
+<div class="card scanc"><input id="scan" placeholder="Scan IT69 barcode (29 characters)…" autocomplete="off" disabled>
+<label class="dup"><input type="checkbox" id="dup" checked> Block same 29-digit barcode if scanned twice</label>
+<button class="g" id="undo" disabled>↶ Undo last</button></div>
+<div id="res"><div class="sm">Upload the Excel file, then scan an article</div></div>
+<div class="card stats"><div class="pbar"><div id="pb"></div></div>
+<div class="stat">Sorted pcs<b><span id="sd">0</span> / <span id="tt">0</span></b></div>
+<div class="stat">Bins used<b><span id="bu">0</span> / 48</b></div>
+<div class="stat">Rejected scans<b id="er">0</b></div></div>
+</section>
+<section class="R">
+<div class="card"><div class="h">Cage bins</div><div id="grid"></div></div>
+<div class="card"><div class="h">Recent scans</div><table id="lg"></table></div>
+</section></main>
+<aside id="dr"><div class="dh"><b>Today's saved cages</b><button class="g" id="cx">✕</button></div>
+<div class="stat" style="margin-bottom:8px">Kept for today only, cleared automatically next day.</div><div id="cl"></div></aside>
+<script>
+const $=id=>document.getElementById(id);
+let S={rows:[],bins:{},log:[],seen:[],errs:0};
+const KEY='cageSortState_v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push()}
+
+const SBU='https://lgtkkjrbtguzbhyvehvg.supabase.co/rest/v1/cage_sessions',AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxndGtranJidGd1emJoeXZlaHZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwMTA3MDUsImV4cCI6MjEwNTU4NjcwNX0.vwjiBf46dlOXfYQwqIh5LP5537ytDbN40cTtMtXQD3Y';
+const HD={apikey:AK,Authorization:'Bearer '+AK,'Content-Type':'application/json'};
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function cs(ok,txt){const e=$('cloud');e.textContent=txt;e.style.color=ok?'var(--ok)':'var(--er)'}
+let pt=null;
+function push(){
+  if(!S.rows||!S.rows.length)return;
+  clearTimeout(pt);
+  pt=setTimeout(async()=>{try{
+    if(!S.sid){
+      const nm=(S.fname||'Cage')+' '+new Date().toLocaleTimeString();
+      const r=await fetch(SBU,{method:'POST',headers:{...HD,Prefer:'return=representation'},body:JSON.stringify({name:nm,state:S})});
+      if(!r.ok)throw 0;const j=await r.json();S.sid=j[0].id;
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      cs(1,'☁ Saved');loadList();return}
+    const r=await fetch(SBU+'?id=eq.'+S.sid,{method:'PATCH',headers:HD,body:JSON.stringify({state:S,completed:!!S.completed,updated_at:new Date().toISOString()})});
+    if(!r.ok)throw 0;cs(1,'☁ Saved');
+  }catch(e){cs(0,'☁ NOT saved – check internet (retries on next scan)')}},300)}
+async function loadList(){
+  try{const r=await fetch(SBU+'?select=id,name,completed,updated_at&order=created_at.desc',{headers:HD});
+    if(!r.ok)throw 0;const j=await r.json();
+    $('svn').textContent=j.length;$('cl').innerHTML=j.length?j.map(x=>'<div class="row" style="margin:4px 0"><span>'+(x.completed?'✔ ':'⏳ ')+esc(x.name||'Cage')+' <span class="stat">(last update '+new Date(x.updated_at).toLocaleTimeString()+')</span></span><button class="g" data-id="'+x.id+'">Open</button></div>').join(''):'<span class="stat">No cages saved today</span>'
+  }catch(e){$('cl').textContent='Could not load saved cages (check internet)'}}
+async function resume(id){
+  try{const r=await fetch(SBU+'?id=eq.'+id+'&select=id,state',{headers:HD});const j=await r.json();
+    S=j[0].state;S.sid=j[0].id;S.date=today();save();$('file').value='';init();$('dr').classList.remove('open');$('msg').textContent='Saved cage opened'}
+  catch(e){alert('Could not open saved cage – check internet')}}
+$('cl').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)resume(b.dataset.id)});
+async function boot(){
+  try{await fetch(SBU+'?work_date=lt.'+today(),{method:'DELETE',headers:HD})}catch(e){}
+  loadList()}
+
+function load(){try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);return true}}catch(e){}return false}
+function norm(v){return typeof v==='number'?String(Math.round(v)):String(v==null?'':v).trim()}
+function beep(ok){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=ok?880:200;o.connect(a.destination);o.start();o.stop(a.currentTime+(ok?.08:.4))}catch(e){}}
+function show(cls,big,sm){const r=$('res');r.className=cls;r.innerHTML=(cls==='ok'&&typeof big==='number'?'<div class="lbl">PUT IN BIN</div>':(cls==='er'?'<div class="lbl">DO NOT SORT</div>':''))+(big?'<div class="big">'+big+'</div>':'')+'<div class="sm">'+sm+'</div>';beep(cls==='ok')}
+
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=ev=>{try{
+    const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+    const d=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+    let oi=0,si=1,qi=-1,start=0;const h=d[0].map(x=>String(x).toLowerCase());
+    if(!/^\d{13}$/.test(norm(d[0][1]))){start=1;
+      h.forEach((x,i)=>{if(/order/.test(x))oi=i;else if(/sku|article|item|barcode/.test(x))si=i;else if(/qty|quant|pcs|unit/.test(x))qi=i})}
+    const m={},rows=[],bins={};let n=0,bad=0;
+    for(let i=start;i<d.length;i++){
+      const o=norm(d[i][oi]),s=norm(d[i][si]);if(!o||!s)continue;
+      if(!/^\d{13}$/.test(s))bad++;
+      const q=qi>=0?(parseInt(d[i][qi])||1):1;
+      if(!(o in bins)){if(n>=48){alert('More than 48 orders found. Max 48 orders per cage. Upload only 48 orders.');return}bins[o]=++n}
+      const k=o+'|'+s;if(m[k])m[k].qty+=q;else{m[k]={order:o,sku:s,qty:q,done:0,bin:bins[o]};rows.push(m[k])}
+    }
+    if(!rows.length){alert('No valid rows found');return}
+    S={rows,bins,log:[],seen:[],errs:0,date:today(),sid:null,fname:f.name.replace(/\.[^.]+$/,'')};save();init();
+    $('msg').textContent='Loaded '+n+' orders, '+rows.reduce((a,r)=>a+r.qty,0)+' pcs'+(bad?(' – WARNING: '+bad+' SKU rows are not 13 digits'):'');
+  }catch(x){alert('Could not read file: '+x.message)}};
+  rd.readAsArrayBuffer(f);
+};
+
+function init(){
+  $('scan').disabled=false;$('rep').disabled=true;$('undo').disabled=false;
+  $('comp').disabled=false;render();$('scan').focus();show('', '', 'Ready – scan the first article');
+  if(S.completed)lock();
+}
+function lock(){$('scan').disabled=true;$('undo').disabled=true;$('comp').disabled=true;$('rep').disabled=false;
+  const sh=S.rows.filter(r=>r.done<r.qty),sp=sh.reduce((a,r)=>a+r.qty-r.done,0),so=new Set(sh.map(r=>r.order)).size;
+  show('ok','DONE',sp?('Sorting complete – '+sp+' pcs SHORT in '+so+' orders'):'Sorting complete – no shorts');}
+function finish(auto){
+  const sh=S.rows.filter(r=>r.done<r.qty),sp=sh.reduce((a,r)=>a+r.qty-r.done,0),so=new Set(sh.map(r=>r.order)).size;
+  if(!auto){const m=sp?('SHORT: '+sp+' pcs across '+so+' orders will be reported as short.\n\n'):'All pieces are sorted.\n\n';
+    if(!confirm(m+'Mark sorting as COMPLETE? Scanning will stop and the report will download.'))return}
+  S.completed=true;save();lock();report();
+}
+function render(hl){
+  const tot=S.rows.reduce((a,r)=>a+r.qty,0),dn=S.rows.reduce((a,r)=>a+r.done,0);
+  $('sd').textContent=dn;$('tt').textContent=tot;$('er').textContent=S.errs;$('pb').style.width=(tot?dn*100/tot:0)+'%';
+  const orders=Object.keys(S.bins);let g='',used=0;
+  const byBin={};orders.forEach(o=>byBin[S.bins[o]]={o:o,t:0,d:0});
+  S.rows.forEach(r=>{byBin[r.bin].t+=r.qty;byBin[r.bin].d+=r.done});
+  for(let b=1;b<=48;b++){const x=byBin[b];
+    if(!x){g+='<div class="bin" style="opacity:.35"><b>'+b+'</b>unused</div>';continue}
+    if(x.d>0)used++;
+    const c=x.d>=x.t?'f':(x.d>0?'p':'');
+    g+='<div class="bin '+c+(hl===b?' hl':'')+'" title="'+x.o+'"><b>'+b+'</b>'+x.d+'/'+x.t+'</div>'}
+  $('grid').innerHTML=g;$('bu').textContent=used;
+  $('lg').innerHTML='<tr><th>Time</th><th>SKU</th><th>Order</th><th>Bin</th><th>Result</th></tr>'+
+    S.log.slice(-5).reverse().map(l=>'<tr><td>'+l.t+'</td><td>'+(l.sku||l.scan)+'</td><td>'+(l.order||'')+'</td><td>'+(l.bin||'')+'</td><td>'+l.status+'</td></tr>').join('');
+}
+function addLog(scan,sku,order,bin,status){S.log.push({t:new Date().toLocaleTimeString(),date:new Date().toLocaleDateString(),scan,sku,order,bin,status})}
+function fail(scan,sku,msg){S.errs++;addLog(scan,sku,'','',msg);show('er','✖',msg);save();render()}
+
+function doScan(raw){
+  if(S.completed)return;const s=raw.trim().toUpperCase();if(!s)return;
+  if(s.length!==29)return fail(s,'','INVALID BARCODE LENGTH ('+s.length+'), need 29');
+  const sku=s.substr(2,13);                      // skip first 2 chars, take next 13
+  if(!/^\d{13}$/.test(sku))return fail(s,sku,'INVALID SKU PART: '+sku);
+  if($('dup').checked&&S.seen.includes(s))return fail(s,sku,'DUPLICATE SCAN – this barcode already sorted');
+  const cand=S.rows.filter(r=>r.sku===sku);
+  if(!cand.length)return fail(s,sku,'SKU '+sku+' NOT IN UPLOADED ORDERS – do not sort');
+  const open=cand.filter(r=>r.done<r.qty).sort((a,b)=>a.bin-b.bin);
+  if(!open.length)return fail(s,sku,'EXTRA PIECE – all qty of '+sku+' already sorted');
+  const r=open[0];r.done++;S.seen.push(s);
+  const status=r.done>=r.qty?'SKU COMPLETE':'OK';
+  addLog(s,sku,r.order,r.bin,status);
+  const rs=S.rows.filter(x=>x.order===r.order),od=rs.reduce((a,x)=>a+x.done,0),ot=rs.reduce((a,x)=>a+x.qty,0);
+  show('ok',r.bin,'<div class="ord">Order '+r.order+'</div><div>SKU '+sku+' · this SKU '+r.done+'/'+r.qty+(r.done>=r.qty?' ✔':'')+'</div><div>Order total '+od+'/'+ot+' pcs'+(od>=ot?' · ORDER COMPLETE ✔':'')+'</div>');
+  save();render(r.bin);
+  if(S.rows.every(x=>x.done>=x.qty)){setTimeout(()=>finish(true),300)}
+}
+$('scan').addEventListener('keydown',e=>{if(e.key==='Enter'){const v=$('scan').value;$('scan').value='';doScan(v)}});
+document.addEventListener('click',e=>{if(!$('scan').disabled&&!e.target.closest('input,label,#dr'))$('scan').focus()});
+
+$('undo').onclick=()=>{if(S.completed)return;
+  for(let i=S.log.length-1;i>=0;i--){const l=S.log[i];
+    if(l.bin){const r=S.rows.find(x=>x.order===l.order&&x.sku===l.sku);if(r&&r.done>0)r.done--;
+      const k=S.seen.lastIndexOf(l.scan);if(k>=0)S.seen.splice(k,1);S.log.splice(i,1);
+      save();render();show('','','Undone: '+l.sku+' removed from bin '+l.bin);return}
+    S.log.splice(i,1)}
+};
+$('rst').onclick=()=>{if(confirm('Start a new cage? The current cage stays saved under Today\'s saved cages.')){S={rows:[],bins:{},log:[],seen:[],errs:0};save();$('scan').disabled=true;$('rep').disabled=true;$('undo').disabled=true;$('comp').disabled=true;render();$('file').value='';$('msg').textContent='Step 1: upload Excel';show('','','Upload the file, then scan')}};
+
+$('comp').onclick=()=>finish(false);
+$('rep').onclick=()=>report();
+function report(){
+  const ost=(t,d)=>d>=t?'Complete':(d>0?'Short':'Short - Nothing sorted');
+  const tot=S.rows.reduce((a,r)=>a+r.qty,0),dn=S.rows.reduce((a,r)=>a+r.done,0);
+  const ords=Object.keys(S.bins).sort((a,b)=>S.bins[a]-S.bins[b]);
+  const os=ords.map(o=>{const rs=S.rows.filter(r=>r.order===o),t=rs.reduce((a,r)=>a+r.qty,0),d=rs.reduce((a,r)=>a+r.done,0);return{o,b:S.bins[o],t,d,s:t-d}});
+  const n=new Date(),p=x=>String(x).padStart(2,'0');
+  const SUM=[['Sorting Report',n.toLocaleString()],['Total orders',ords.length],['Complete orders',os.filter(x=>x.s===0).length],['Short orders',os.filter(x=>x.s>0).length],['Total pcs required',tot],['Total pcs sorted',dn],['Total pcs short',tot-dn],['Invalid/rejected scans',S.errs]];
+  const B=[['Bin','Order No','Total Qty','Sorted Qty','Short Qty','Status']];
+  os.forEach(x=>B.push([x.b,x.o,x.t,x.d,x.s,ost(x.t,x.d)]));
+  const P=[['Bin','Order No','SKU (13 digit)','Sorted Qty']];
+  S.rows.filter(r=>r.done>0).sort((a,b)=>a.bin-b.bin).forEach(r=>P.push([r.bin,r.order,r.sku,r.done]));
+  if(P.length===1)P.push(['No SKU sorted']);
+  const H=[['Bin','Order No','SKU (13 digit)','Required Qty','Sorted Qty','Short Qty']];
+  S.rows.filter(r=>r.done<r.qty).sort((a,b)=>a.bin-b.bin).forEach(r=>H.push([r.bin,r.order,r.sku,r.qty,r.done,r.qty-r.done]));
+  if(H.length===1)H.push(['No short orders']);
+  const wb=XLSX.utils.book_new(),add=(a,nm,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,nm)};
+  add(SUM,'Summary',[26,22]);add(B,'Bin Summary',[6,22,10,10,10,22]);add(P,'Packer Reference (SKU)',[6,22,18,12]);
+  add(H,'Short Order Report',[6,22,18,12,12,10]);
+  XLSX.writeFile(wb,'Sorting_Report_'+n.getFullYear()+p(n.getMonth()+1)+p(n.getDate())+'_'+p(n.getHours())+p(n.getMinutes())+'.xlsx');
+}
+
+if(load()&&S.rows&&S.rows.length&&S.date===today()){init();$('msg').textContent='Previous session restored'}
+else{S={rows:[],bins:{},log:[],seen:[],errs:0};render()}
+boot();
+
+$('sv').onclick=()=>{$('dr').classList.toggle('open');loadList()};$('cx').onclick=()=>$('dr').classList.remove('open');
+</script></body></html>
